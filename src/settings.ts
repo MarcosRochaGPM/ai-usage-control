@@ -11,12 +11,34 @@ let settingsWindow: BrowserWindow | undefined;
 function windowsLaunch() {
   return {
     path: process.execPath,
-    // Electron needs the absolute project path as a quoted Windows argument.
-    args: process.defaultApp ? [`"${app.getAppPath()}"`] : [],
+    // Electron serializes the argument array into the Windows startup command.
+    args: process.defaultApp ? [app.getAppPath()] : [],
   };
 }
 
+function findLoginItem(launch: ReturnType<typeof windowsLaunch>) {
+  return app.getLoginItemSettings(launch).launchItems.find(
+    (item) => item.name === loginItemName && item.scope === 'user'
+      && item.args.length === launch.args.length
+      && item.args.every((arg, index) => arg === launch.args[index]),
+  );
+}
+
 export function registerSettings(): void {
+  const launch = windowsLaunch();
+  if (launch.args.length > 0) {
+    const legacyArgs = launch.args.map((arg) => `"${arg}"`);
+    const legacy = findLoginItem({ ...launch, args: legacyArgs });
+    if (legacy) {
+      app.setLoginItemSettings({
+        ...launch,
+        name: loginItemName,
+        openAtLogin: true,
+        enabled: legacy.enabled,
+      });
+    }
+  }
+
   ipcMain.handle('settings:launch-at-login', (event, requestedState?: unknown) => {
     const contents = settingsWindow?.webContents;
     if (process.platform !== 'win32' || !contents || event.sender !== contents
@@ -24,7 +46,6 @@ export function registerSettings(): void {
       throw new Error('The startup settings request came from an invalid source.');
     }
 
-    const launch = windowsLaunch();
     if (requestedState !== undefined) {
       if (typeof requestedState !== 'boolean') {
         throw new TypeError('The startup preference must be a boolean.');
@@ -32,11 +53,7 @@ export function registerSettings(): void {
       app.setLoginItemSettings({ ...launch, name: loginItemName, openAtLogin: requestedState });
     }
 
-    return app.getLoginItemSettings(launch).launchItems.some(
-      (item) => item.name === loginItemName && item.scope === 'user' && item.enabled
-        && item.args.length === launch.args.length
-        && item.args.every((arg, index) => arg === launch.args[index]),
-    );
+    return findLoginItem(launch)?.enabled ?? false;
   });
 }
 
@@ -69,10 +86,13 @@ export function showSettings(): void {
   window.removeMenu();
   if (process.platform === 'win32') {
     const launch = windowsLaunch();
+    const relaunchCommand = [launch.path, ...launch.args]
+      .map((path) => `"${path.replace(/\\+$/, '$&$&')}"`)
+      .join(' ');
     window.setAppDetails({
       appId: 'AIUsageControl.Desktop',
       appIconPath: icon,
-      relaunchCommand: [`"${launch.path}"`, ...launch.args].join(' '),
+      relaunchCommand,
       relaunchDisplayName: windowTitle,
     });
   }
