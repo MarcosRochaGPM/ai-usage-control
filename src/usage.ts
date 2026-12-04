@@ -23,15 +23,22 @@ export function usageWindow(usedPercent: unknown, resetsAt: unknown): UsageWindo
   };
 }
 
-function formatWindow(window: UsageWindow | undefined, now: number): string {
-  if (!window || (window.resetsAt !== undefined && window.resetsAt * 1000 <= now)) {
-    return '—';
-  }
+const resetClock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
-  return `${Math.round(window.usedPercent)}%`;
+function formatWindow(window: UsageWindow | undefined, now: number, showReset = false): string {
+  if (!window) return '—';
+
+  const percent = `${Math.round(window.usedPercent)}%`;
+  if (window.resetsAt === undefined) return percent;
+
+  const reset = new Date(window.resetsAt * 1000);
+  if (reset.getTime() <= now) return showReset ? 'awaiting update' : '—';
+  if (showReset && Number.isFinite(reset.getTime())) return `${percent} (resets at ${resetClock.format(reset)})`;
+  return percent;
 }
 
 export function formatUsage(usage: Usage, provider: UsageProvider, now = Date.now()): string {
   const sessionLabel = provider === 'Claude' ? 'Current session' : '5 h';
-  return `${sessionLabel}: ${formatWindow(usage.fiveHour, now)} · weekly: ${formatWindow(usage.weekly, now)}`;
+  const session = formatWindow(usage.fiveHour, now, provider === 'Claude');
+  return `${sessionLabel}: ${session} · weekly: ${formatWindow(usage.weekly, now)}`;
 }

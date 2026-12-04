@@ -1,10 +1,19 @@
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { type Usage, usageWindow } from './usage';
 
-export const claudeCacheDirectory = join(homedir(), '.ai-usage-bar');
-export const claudeCacheFile = join(claudeCacheDirectory, 'claude-usage.json');
+export const claudeCacheFile = join(homedir(), '.ai-usage-bar', 'claude-usage.json');
+
+export function claudeStatusLineConfiguration() {
+  const script = pathToFileURL(join(__dirname, 'claude-statusline.js')).href;
+  // Keep the quoted command valid in Bash and PowerShell, including paths with shell characters.
+  const url = script.replace(/['"$`!&]/g, (character) => `%${character.charCodeAt(0).toString(16)}`);
+  return { statusLine: { type: 'command', command: `node -e "import('${url}')"` } };
+}
 
 interface ClaudeWindow {
   used_percentage?: unknown;
@@ -24,10 +33,21 @@ export function parseClaudeStatusLine(input: unknown): Usage {
   };
 }
 
-export async function readClaudeUsage(): Promise<Usage> {
-  const cached = JSON.parse(await readFile(claudeCacheFile, 'utf8')) as Usage | null;
+export async function readClaudeUsage(file = claudeCacheFile): Promise<Usage> {
+  const cached = JSON.parse(await readFile(file, 'utf8')) as Usage | null;
   return {
     fiveHour: usageWindow(cached?.fiveHour?.usedPercent, cached?.fiveHour?.resetsAt),
     weekly: usageWindow(cached?.weekly?.usedPercent, cached?.weekly?.resetsAt),
   };
+}
+
+export function writeClaudeUsage(usage: Usage, file = claudeCacheFile): void {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const temporaryFile = `${file}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(temporaryFile, JSON.stringify(usage), { flag: 'wx', mode: 0o600 });
+    renameSync(temporaryFile, file);
+  } finally {
+    rmSync(temporaryFile, { force: true });
+  }
 }

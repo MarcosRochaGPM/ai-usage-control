@@ -33,7 +33,8 @@ Use these questions as retrieval checks. Open the matching code and cite the exa
 | Question | Evidence to find |
 | --- | --- |
 | How does the app identify five-hour and weekly windows when the Codex response reorders them? | `parseCodexRateLimits` in `src/codex.ts` and its synthetic fixture. |
-| Which fields from Claude Code reach disk, and how does the writer avoid exposing a partial JSON file? | `parseClaudeStatusLine` in `src/claude.ts` and the temporary file and rename in `src/claude-statusline.ts`. |
+| Which fields from Claude Code reach disk, and how does the writer avoid exposing a partial JSON file? | `parseClaudeStatusLine` and `writeClaudeUsage` in `src/claude.ts`. |
+| How does the tray update Claude usage in the background? | The periodic timer in `src/main.ts`, the reset timer in `src/claude-refresh.ts`, and the `/usage` query and isolated status-line snapshot in `src/claude-sync.ts`. |
 | How does the summary distinguish an expired window from a reported zero? | `formatWindow` in `src/usage.ts` and the expiry test. |
 | How can a tray click show usage beside the icon without taking focus, while a right-click opens the menu? | The click handlers in `src/main.ts` and placement and window setup in `src/tray-hint.ts`. |
 | How does the Windows setting register the project for startup and reflect the saved state? | `windowsLaunch` and `registerSettings` in `src/settings.ts`. |

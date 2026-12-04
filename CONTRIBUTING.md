@@ -13,8 +13,8 @@ Write all project files in English. Use [GitHub Issues](https://github.com/Marco
 | Tray lifecycle | [src/main.ts](src/main.ts) | Starts one instance, polls each provider independently, and supplies the same summary to hover, click, and the tray menu. |
 | Click hint | [src/tray-hint.ts](src/tray-hint.ts) | Shows a temporary unfocused window beside the icon and clamps it to the display work area. |
 | Codex | [src/codex.ts](src/codex.ts) | Starts the local App Server over stdio, initializes JSON-RPC, and reads the Codex bucket. The parser matches window durations across primary and secondary limits. |
-| Claude | [src/claude-statusline.ts](src/claude-statusline.ts), [src/claude.ts](src/claude.ts) | Accepts the documented status-line JSON on stdin and atomically replaces a local snapshot with the normalized limits. The tray polls the snapshot. |
-| Usage model | [src/usage.ts](src/usage.ts) | Formats used percentages and hides unavailable or expired windows. Claude's short window is displayed as `Current session`. |
+| Claude | [src/claude-refresh.ts](src/claude-refresh.ts), [src/claude-sync.ts](src/claude-sync.ts), [src/claude-statusline.ts](src/claude-statusline.ts) | Schedules a query at the current session's reset and runs `/usage` in a background Claude Code session. The status line takes the documented JSON on stdin and atomically saves only the normalized limits. The tray also picks up snapshots from interactive sessions. |
+| Usage model | [src/usage.ts](src/usage.ts) | Formats used percentages and hides unavailable or expired windows. Claude's current session includes its local reset time when available. |
 | Windows settings | [src/settings.ts](src/settings.ts), [src/settings-preload.ts](src/settings-preload.ts), [settings/](settings/) | Validates requests from the settings window and reads or changes the Windows login item through Electron. |
 
 ## Reproduce the baseline
@@ -24,7 +24,7 @@ npm ci
 npm test
 ```
 
-`npm test` compiles the main process and runs [the usage tests](test/usage.test.cjs) with Node's built-in test runner. The fixtures exercise the Codex bucket selection, weekly-only plans, a valid zero, an expired window, and the Claude status-line relay in a temporary home directory. The checks use local modules and synthetic data.
+`npm test` compiles the main process and checks the usage formats, the Claude status-line relay, and the Claude reset timer with Node's built-in test runner. The checks use local modules and synthetic data.
 
 ## Verify desktop behavior
 
@@ -34,4 +34,4 @@ npm test
 4. For a startup change, try both positions of **Start with Windows** in a test account. Reopen Settings after each change to verify the saved value. A launch at sign-in should go straight to the tray.
 5. On macOS and Linux, report the desktop environment and tray behavior you actually tested. Linux tray activation and placement can depend on the environment.
 
-For a provider check, compare readings from the same account near the same time. The Codex App Server can return only one window. Claude Desktop and the tray can temporarily differ because the tray receives the last snapshot written by Claude Code. Generated files in `dist/` are built from `src/`.
+For a provider check, compare readings from the same account near the same time. The Codex App Server can return only one window. For Claude, start the tray with a signed-in and trusted Claude Code installation and observe a new snapshot at startup and after the two-minute interval without using **Refresh now**. Confirm that the session reset time appears on hover, on click, and in the tray menu. Generated files in `dist/` are built from `src/`.

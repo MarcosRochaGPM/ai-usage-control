@@ -9,6 +9,9 @@ const { formatUsage } = require('../dist/usage.js');
 
 const now = Math.floor(Date.now() / 1000) * 1000;
 const futureReset = now / 1000 + 3600;
+const localResetTime = new Date(futureReset * 1000).toLocaleTimeString('en-US', {
+  hour: 'numeric', minute: '2-digit',
+});
 const fiveHour = { usedPercent: 24, resetsAt: futureReset };
 const weekly = { usedPercent: 41, resetsAt: futureReset };
 
@@ -39,20 +42,27 @@ test('Codex shows a weekly-only account without inferring a missing limit', () =
   assert.equal(formatUsage(usage, 'Codex', now), '5 h: — · weekly: 0%');
 });
 
-test('an expired Claude session disappears while a valid weekly window remains', () => {
+test('an expired Claude session waits for an update while a valid weekly window remains', () => {
   const usage = { fiveHour: { ...fiveHour, resetsAt: now / 1000 }, weekly };
 
-  assert.equal(formatUsage(usage, 'Claude', now), 'Current session: — · weekly: 41%');
+  assert.equal(formatUsage(usage, 'Claude', now), 'Current session: awaiting update · weekly: 41%');
+  assert.equal(formatUsage({ weekly }, 'Claude', now), 'Current session: — · weekly: 41%');
+  assert.equal(formatUsage({ ...usage, fiveHour: { ...fiveHour, usedPercent: 0 } }, 'Claude', now),
+    `Current session: 0% (resets at ${localResetTime}) · weekly: 41%`);
+  assert.equal(formatUsage({ fiveHour: { usedPercent: 24 }, weekly }, 'Claude', now),
+    'Current session: 24% · weekly: 41%');
 });
 
 test('the Claude relay writes only normalized quota fields and keeps the last valid snapshot', (context) => {
   const home = mkdtempSync(join(tmpdir(), 'ai-usage-control-test-'));
   const cacheDirectory = join(home, '.ai-usage-bar');
   const snapshot = join(cacheDirectory, 'claude-usage.json');
+  const backgroundSnapshot = join(home, 'background-usage.json');
   const relay = join(__dirname, '..', 'dist', 'claude-statusline.js');
   const env = { ...process.env, HOME: home, USERPROFILE: home };
 
   context.after(() => {
+    rmSync(backgroundSnapshot, { force: true });
     if (existsSync(cacheDirectory)) {
       rmSync(snapshot, { force: true });
       rmdirSync(cacheDirectory);
@@ -60,9 +70,9 @@ test('the Claude relay writes only normalized quota fields and keeps the last va
     rmdirSync(home);
   });
 
-  function runStatusLine(input) {
+  function runStatusLine(input, outputFile) {
     const result = spawnSync(process.execPath, [relay], {
-      env,
+      env: { ...env, AI_USAGE_BAR_CLAUDE_SNAPSHOT: outputFile },
       input: JSON.stringify(input),
       encoding: 'utf8',
     });
@@ -80,9 +90,14 @@ test('the Claude relay writes only normalized quota fields and keeps the last va
     transcript_path: '/example/synthetic-transcript.jsonl',
   });
 
-  assert.equal(displayed, 'Claude · Current session: 24% · weekly: 41%');
+  assert.equal(displayed, `Claude · Current session: 24% (resets at ${localResetTime}) · weekly: 41%`);
   assert.deepEqual(JSON.parse(readFileSync(snapshot, 'utf8')), { fiveHour, weekly });
   assert.deepEqual(readdirSync(cacheDirectory), ['claude-usage.json']);
   assert.equal(runStatusLine({ session_id: 'another-synthetic-session' }), '');
+  assert.deepEqual(JSON.parse(readFileSync(snapshot, 'utf8')), { fiveHour, weekly });
+
+  runStatusLine({ rate_limits: { five_hour: { used_percentage: 0, resets_at: futureReset } } }, backgroundSnapshot);
+  assert.deepEqual(JSON.parse(readFileSync(backgroundSnapshot, 'utf8')),
+    { fiveHour: { usedPercent: 0, resetsAt: futureReset } });
   assert.deepEqual(JSON.parse(readFileSync(snapshot, 'utf8')), { fiveHour, weekly });
 });

@@ -1,7 +1,8 @@
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { app, clipboard, Menu, Tray, type BrowserWindow } from 'electron';
-import { readClaudeUsage } from './claude';
+import { claudeStatusLineConfiguration, readClaudeUsage } from './claude';
+import { createClaudeRefresh } from './claude-refresh';
+import { syncClaudeUsage } from './claude-sync';
 import { readCodexUsage } from './codex';
 import { registerSettings, showSettings } from './settings';
 import { showTrayHint } from './tray-hint';
@@ -17,16 +18,6 @@ interface Provider {
   pending: boolean;
 }
 
-function copyClaudeConfiguration(): void {
-  const script = pathToFileURL(join(__dirname, 'claude-statusline.js')).href;
-  // Keep the quoted command valid in Bash and PowerShell, even for paths with spaces or shell characters.
-  const quotedUrl = script.replace(/['"$`!&]/g, (character) => `%${character.charCodeAt(0).toString(16)}`);
-  const configuration = {
-    statusLine: { type: 'command', command: `node -e "import('${quotedUrl}')"` },
-  };
-  clipboard.writeText(JSON.stringify(configuration, null, 2));
-}
-
 function startTray(): void {
   const icon = process.platform === 'darwin'
     ? 'TrayTemplate.png'
@@ -34,8 +25,11 @@ function startTray(): void {
   const usageTray = new Tray(join(__dirname, '..', 'assets', icon));
   tray = usageTray;
   const shutdown = new AbortController();
+  const claude: Provider = {
+    name: 'Claude', read: () => readClaudeUsage(), interval: 5_000, usage: {}, pending: false,
+  };
   const providers: Provider[] = [
-    { name: 'Claude', read: readClaudeUsage, interval: 5_000, usage: {}, pending: false },
+    claude,
     {
       name: 'Codex',
       read: (signal) => readCodexUsage(signal, app.getVersion()),
@@ -47,6 +41,7 @@ function startTray(): void {
   let displayedTooltip = '';
   let contextMenu: Menu;
   let hint: BrowserWindow | undefined;
+  const claudeRefresh = createClaudeRefresh(queryClaude, shutdown.signal);
 
   function render(): void {
     const now = Date.now();
@@ -60,8 +55,13 @@ function startTray(): void {
       { label: 'Usage limits', enabled: false },
       ...summaries.map((label) => ({ label, enabled: false })),
       { type: 'separator' },
-      { label: 'Refresh now', click: () => providers.forEach((provider) => void refresh(provider)) },
-      { label: 'Copy Claude Code configuration', click: copyClaudeConfiguration },
+      { label: 'Refresh now', click: () => {
+        providers.forEach((provider) => void refresh(provider));
+        void claudeRefresh.refresh();
+      } },
+      { label: 'Copy Claude Code configuration', click: () => {
+        clipboard.writeText(JSON.stringify(claudeStatusLineConfiguration(), null, 2));
+      } },
       { label: 'Settings…', click: showSettings, visible: process.platform === 'win32' },
       { type: 'separator' },
       { label: 'Quit', role: 'quit' },
@@ -82,7 +82,18 @@ function startTray(): void {
     }
     if (shutdown.signal.aborted) return;
     provider.usage = usage;
+    if (provider === claude) claudeRefresh.scheduleReset(usage.fiveHour?.resetsAt);
     render();
+  }
+
+  async function queryClaude(): Promise<void> {
+    try {
+      const cwd = app.isPackaged ? app.getPath('userData') : app.getAppPath();
+      await syncClaudeUsage(cwd, shutdown.signal);
+    } catch {
+      // Keep the last Claude snapshot if the background query fails.
+    }
+    await refresh(claude);
   }
 
   render();
@@ -108,6 +119,8 @@ function startTray(): void {
     void refresh(provider);
     return setInterval(() => void refresh(provider), provider.interval);
   });
+  void claudeRefresh.refresh();
+  timers.push(setInterval(() => void claudeRefresh.refresh(), 120_000));
 
   app.once('before-quit', () => {
     timers.forEach((timer) => clearInterval(timer));
