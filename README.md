@@ -1,44 +1,44 @@
 # AI Usage Control
 
-Aplicativo Electron para Windows, macOS e Linux. Passe o mouse sobre o ícone na bandeja para ver o percentual usado na sessão atual do Claude, na janela de 5 horas do Codex e no limite semanal de cada serviço.
+AI Usage Control is an Electron tray app for Windows, macOS, and Linux. Hover over the tray icon to see the percentage used in Claude's current session, Codex's five-hour window, and each provider's weekly limit.
 
 ```text
-Uso dos limites
-Claude: sessão atual: 24% · semanal: 41%
-Codex: 5 h: 12% · semanal: 36%
+Usage limits
+Claude: Current session: 24% · weekly: 41%
+Codex: 5 h: 12% · weekly: 36%
 ```
 
-## Executar
+## Run the app
 
-Com Node.js 24 ou posterior, instale as dependências e abra o aplicativo na pasta do projeto.
+With Node.js 24 or later, install the dependencies and start the app from the project directory.
 
 ```sh
 npm ci
 npm start
 ```
 
-O aplicativo roda na bandeja. Um clique no ícone mostra o mesmo resumo por alguns segundos. No Linux, a forma de ativar o ícone depende do ambiente gráfico e o resumo também fica disponível no menu da bandeja.
+The app runs in the tray. Click the icon to show the same summary for a few seconds. On Linux, tray activation depends on the desktop environment. The tray menu also shows the summary.
 
-## Inicialização no Windows
+## Windows startup
 
-No menu do ícone da bandeja, abra **Configurações…** e ative **Iniciar com o Windows**. A barra vai abrir direto na bandeja ao entrar na sua conta do Windows. Use o mesmo controle para desativar.
+Open **Settings…** in the tray menu and turn on **Start with Windows**. The app opens in the tray when you sign in to Windows. Use the same switch to turn this off.
 
 ## Codex
 
-Deixe o comando `codex` no `PATH` e entre na sua conta do ChatGPT com `codex login`. A bandeja consulta os limites pelo [Codex App Server](https://developers.openai.com/codex/app-server/) ao iniciar e a cada minuto. Para usar outro executável da CLI, defina `AI_USAGE_BAR_CODEX` com o caminho dele antes de iniciar o aplicativo.
+Make sure `codex` is on your `PATH` and sign in to your ChatGPT account with `codex login`. The app checks your limits at startup and every minute using the [Codex App Server](https://developers.openai.com/codex/app-server/). To use a different CLI executable, set `AI_USAGE_BAR_CODEX` to its path before starting the app.
 
 ## Claude
 
-No menu da bandeja, selecione **Copiar configuração do Claude Code**. Adicione a propriedade `statusLine` copiada a `~/.claude/settings.json` (no Windows, `%USERPROFILE%\.claude\settings.json`). Crie o arquivo se necessário ou preserve as demais propriedades se ele já existir. Se já usa uma linha de status personalizada, execute também o comando copiado a partir do script atual, passando o mesmo JSON na entrada padrão.
+Select **Copy Claude Code configuration** in the tray menu. Add the copied `statusLine` property to `~/.claude/settings.json` (on Windows, `%USERPROFILE%\.claude\settings.json`). Create the file if needed and preserve any existing settings. If you already use a custom status line, run the copied command from your existing script and pass the same JSON through stdin.
 
-Abra o Claude Code no terminal com `claude` e entre na sua conta se solicitado. Em planos que fornecem as duas janelas na linha de status, os percentuais chegam após a primeira resposta a uma mensagem nessa sessão. A bandeja lê a última atualização a cada 5 segundos. [Linha de status do Claude Code](https://code.claude.com/docs/en/statusline#rate-limit-usage)
+Open Claude Code in a terminal with `claude` and sign in if prompted. On eligible plans, the status line receives the usage percentages after the first response in that session. The tray reads the latest snapshot every five seconds. [Claude Code status line](https://code.claude.com/docs/en/statusline#rate-limit-usage)
 
-Um traço indica que a janela está sem dados ou que o período da última leitura terminou. **Atualizar agora** consulta o Codex e relê o arquivo local do Claude. O uso feito no Claude Desktop entra na bandeja quando o Claude Code grava uma nova leitura.
+A dash indicates an unavailable or expired reading. **Refresh now** queries Codex and rereads Claude's local snapshot. Usage from Claude Desktop appears in the tray once Claude Code writes a new snapshot.
 
-## Desenvolvimento
+## Development
 
-Use `npm test` para compilar o projeto e validar os formatos de dados com exemplos sintéticos. O [guia de contribuição](CONTRIBUTING.md) descreve a arquitetura e as verificações de interface. As [instruções para agentes](AGENTS.md) e o [guia de referência XERJ](docs/xerj.md) explicam como consultar e citar o código.
+Run `npm test` to compile the app and check the data formats using synthetic fixtures. The [contribution guide](CONTRIBUTING.md) describes the architecture and desktop checks. The [agent instructions](AGENTS.md) and [XERJ reference guide](docs/xerj.md) cover how to navigate and cite the code.
 
-## Licença
+## License
 
-AI Usage Control é distribuído sob a [licença MIT](LICENSE), com crédito a Marcos Rocha.
+AI Usage Control is distributed under the [MIT License](LICENSE), with credit to Marcos Rocha.

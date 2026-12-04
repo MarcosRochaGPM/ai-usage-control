@@ -51,20 +51,20 @@ function startTray(): void {
   function render(): void {
     const now = Date.now();
     const summaries = providers.map(({ name, usage }) => `${name}: ${formatUsage(usage, name, now)}`);
-    const tooltip = ['Uso dos limites', ...summaries].join('\n');
+    const tooltip = ['Usage limits', ...summaries].join('\n');
     if (tooltip === displayedTooltip) return;
     displayedTooltip = tooltip;
 
     if (!hint) usageTray.setToolTip(tooltip);
     contextMenu = Menu.buildFromTemplate([
-      { label: 'Uso dos limites', enabled: false },
+      { label: 'Usage limits', enabled: false },
       ...summaries.map((label) => ({ label, enabled: false })),
       { type: 'separator' },
-      { label: 'Atualizar agora', click: () => providers.forEach((provider) => void refresh(provider)) },
-      { label: 'Copiar configuração do Claude Code', click: copyClaudeConfiguration },
-      { label: 'Configurações…', click: showSettings, visible: process.platform === 'win32' },
+      { label: 'Refresh now', click: () => providers.forEach((provider) => void refresh(provider)) },
+      { label: 'Copy Claude Code configuration', click: copyClaudeConfiguration },
+      { label: 'Settings…', click: showSettings, visible: process.platform === 'win32' },
       { type: 'separator' },
-      { label: 'Sair', role: 'quit' },
+      { label: 'Quit', role: 'quit' },
     ]);
     if (process.platform === 'linux') usageTray.setContextMenu(contextMenu);
   }
@@ -126,7 +126,7 @@ if (!app.requestSingleInstanceLock()) {
     if (process.platform === 'win32') registerSettings();
     startTray();
   }).catch((error: unknown) => {
-    console.error('AI Usage Bar: falha ao abrir o ícone da bandeja.', error);
+    console.error('AI Usage Control: failed to create the tray icon.', error);
     app.quit();
   });
 

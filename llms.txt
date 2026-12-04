@@ -7,7 +7,7 @@
 - [Agent instructions](AGENTS.md): entry points and behavior to preserve when changing the app.
 - [Contributor guide](CONTRIBUTING.md): architecture, reproducible baseline, and desktop checks.
 - [XERJ reference guide](docs/xerj.md): pinned retrieval, sample questions, and attribution.
-- [User guide](README.md): setup and usage in Portuguese.
+- [User guide](README.md): setup and usage.
 - [MIT licence](LICENSE): copyright and redistribution terms.
 
 ## Source

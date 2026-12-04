@@ -47,11 +47,11 @@ export function showTrayHint(text: string, iconBounds?: Rectangle): BrowserWindo
 
   const content = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const html = `<!doctype html>
-    <html lang="pt-BR">
+    <html lang="en">
       <head>
         <meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-        <title>Uso dos limites</title>
+        <title>Usage limits</title>
         <style>
           :root { color-scheme: light dark; }
           body { margin: 0; }
@@ -90,7 +90,7 @@ export function showTrayHint(text: string, iconBounds?: Rectangle): BrowserWindo
     window.once('closed', () => clearTimeout(timeout));
   }).catch((error: unknown) => {
     if (window.isDestroyed()) return;
-    console.error('AI Usage Bar: falha ao exibir o resumo da bandeja.', error);
+    console.error('AI Usage Control: failed to show the tray summary.', error);
     window.destroy();
   });
 

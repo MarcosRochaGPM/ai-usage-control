@@ -21,13 +21,13 @@ export function registerSettings(): void {
     const contents = settingsWindow?.webContents;
     if (process.platform !== 'win32' || !contents || event.sender !== contents
       || event.senderFrame !== contents.mainFrame || event.senderFrame.url !== settingsUrl) {
-      throw new Error('Origem inválida para a configuração de inicialização.');
+      throw new Error('The startup settings request came from an invalid source.');
     }
 
     const launch = windowsLaunch();
     if (requestedState !== undefined) {
       if (typeof requestedState !== 'boolean') {
-        throw new TypeError('A configuração de inicialização deve ser booleana.');
+        throw new TypeError('The startup preference must be a boolean.');
       }
       app.setLoginItemSettings({ ...launch, name: loginItemName, openAtLogin: requestedState });
     }
@@ -84,7 +84,7 @@ export function showSettings(): void {
   });
 
   void window.loadFile(settingsPage).catch((error: unknown) => {
-    console.error('AI Usage Bar: falha ao abrir as configurações.', error);
+    console.error('AI Usage Control: failed to open Settings.', error);
     if (!window.isDestroyed()) window.close();
   });
 }

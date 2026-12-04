@@ -2,6 +2,11 @@
 
 AI Usage Control is a TypeScript and Electron desktop tray app. Use the [contribution guide](CONTRIBUTING.md) for the code map and platform checks, the [README](README.md) for setup, and the [XERJ guide](docs/xerj.md) for retrieval and citations.
 
+## Language and task tracking
+
+- Use English in all project files, including documentation, code comments, interface text, diagnostics, and test fixtures.
+- Track project work in [GitHub Issues](https://github.com/MarcosRochaGPM/ai-usage-control/issues) and link changes to the relevant issue when one exists.
+
 ## Before changing behavior
 
 - Follow the main-process entry point in `src/main.ts` through the relevant provider, the normalized usage model in `src/usage.ts`, and the tray display. Hover, click, and the tray menu share the same summary.

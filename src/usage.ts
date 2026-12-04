@@ -32,6 +32,6 @@ function formatWindow(window: UsageWindow | undefined, now: number): string {
 }
 
 export function formatUsage(usage: Usage, provider: UsageProvider, now = Date.now()): string {
-  const sessionLabel = provider === 'Claude' ? 'sessão atual' : '5 h';
-  return `${sessionLabel}: ${formatWindow(usage.fiveHour, now)} · semanal: ${formatWindow(usage.weekly, now)}`;
+  const sessionLabel = provider === 'Claude' ? 'Current session' : '5 h';
+  return `${sessionLabel}: ${formatWindow(usage.fiveHour, now)} · weekly: ${formatWindow(usage.weekly, now)}`;
 }

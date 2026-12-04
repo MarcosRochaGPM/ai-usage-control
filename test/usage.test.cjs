@@ -36,13 +36,13 @@ test('Codex shows a weekly-only account without inferring a missing limit', () =
     },
   });
 
-  assert.equal(formatUsage(usage, 'Codex', now), '5 h: — · semanal: 0%');
+  assert.equal(formatUsage(usage, 'Codex', now), '5 h: — · weekly: 0%');
 });
 
 test('an expired Claude session disappears while a valid weekly window remains', () => {
   const usage = { fiveHour: { ...fiveHour, resetsAt: now / 1000 }, weekly };
 
-  assert.equal(formatUsage(usage, 'Claude', now), 'sessão atual: — · semanal: 41%');
+  assert.equal(formatUsage(usage, 'Claude', now), 'Current session: — · weekly: 41%');
 });
 
 test('the Claude relay writes only normalized quota fields and keeps the last valid snapshot', (context) => {
@@ -80,7 +80,7 @@ test('the Claude relay writes only normalized quota fields and keeps the last va
     transcript_path: '/example/synthetic-transcript.jsonl',
   });
 
-  assert.equal(displayed, 'Claude · sessão atual: 24% · semanal: 41%');
+  assert.equal(displayed, 'Claude · Current session: 24% · weekly: 41%');
   assert.deepEqual(JSON.parse(readFileSync(snapshot, 'utf8')), { fiveHour, weekly });
   assert.deepEqual(readdirSync(cacheDirectory), ['claude-usage.json']);
   assert.equal(runStatusLine({ session_id: 'another-synthetic-session' }), '');

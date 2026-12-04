@@ -8,7 +8,7 @@ async function loadStartupSetting() {
     startup.checked = savedState;
     startup.disabled = false;
   } catch {
-    feedback.textContent = 'Não foi possível ler a configuração de inicialização.';
+    feedback.textContent = 'Could not read the startup preference.';
   }
 }
 
@@ -21,10 +21,10 @@ startup.addEventListener('change', async () => {
   try {
     savedState = await window.startupSettings.write(requested);
     feedback.textContent = savedState === requested
-      ? (savedState ? 'Inicialização ativada.' : 'Inicialização desativada.')
-      : 'O Windows não aplicou a alteração.';
+      ? (savedState ? 'Startup enabled.' : 'Startup disabled.')
+      : 'Windows did not apply the change.';
   } catch {
-    feedback.textContent = 'Não foi possível salvar a alteração.';
+    feedback.textContent = 'Could not save the change.';
   } finally {
     startup.checked = savedState;
     startup.disabled = false;

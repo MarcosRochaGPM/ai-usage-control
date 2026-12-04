@@ -51,15 +51,15 @@ export async function readCodexUsage(signal: AbortSignal, version: string): Prom
     const { stdin, stdout } = child;
     if (!stdin || !stdout) {
       child.kill();
-      reject(new Error('O Codex App Server não abriu o canal stdio.'));
+      reject(new Error('The Codex App Server did not open a stdio connection.'));
       return;
     }
 
     const lines = createInterface({ input: stdout });
     let finished = false;
     let expectedId = 1;
-    const timeout = setTimeout(() => finish(new Error('Tempo de resposta do Codex excedido.')), 15_000);
-    const abort = () => finish(new Error('Consulta do Codex cancelada.'));
+    const timeout = setTimeout(() => finish(new Error('The Codex usage request timed out.')), 15_000);
+    const abort = () => finish(new Error('The Codex usage request was canceled.'));
     signal.addEventListener('abort', abort, { once: true });
 
     function finish(error?: Error, usage?: Usage): void {
@@ -85,7 +85,7 @@ export async function readCodexUsage(signal: AbortSignal, version: string): Prom
     }
 
     child.once('error', finish);
-    child.once('close', () => finish(new Error('O Codex App Server encerrou antes de responder.')));
+    child.once('close', () => finish(new Error('The Codex App Server exited before responding.')));
     stdin.on('error', finish);
     lines.on('error', finish);
     lines.on('line', (line) => {
@@ -98,7 +98,7 @@ export async function readCodexUsage(signal: AbortSignal, version: string): Prom
 
       if (finished || response?.id !== expectedId) return;
       if (response.error || response.result === undefined) {
-        finish(new Error('O Codex App Server não retornou os limites da conta.'));
+        finish(new Error('The Codex App Server did not return account limits.'));
         return;
       }
 

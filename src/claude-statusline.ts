@@ -17,6 +17,6 @@ try {
     process.stdout.write(`Claude · ${formatUsage(usage, 'Claude')}\n`);
   }
 } catch {
-  console.error('AI Usage Bar: falha ao registrar os limites do Claude.');
+  console.error('AI Usage Control: failed to save Claude usage limits.');
   process.exitCode = 1;
 }
