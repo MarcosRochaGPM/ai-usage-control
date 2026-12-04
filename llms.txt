@@ -7,6 +7,8 @@
 - [Agent instructions](AGENTS.md): entry points and behavior to preserve when changing the app.
 - [Contributor guide](CONTRIBUTING.md): architecture, reproducible baseline, and desktop checks.
 - [XERJ reference guide](docs/xerj.md): pinned retrieval, sample questions, and attribution.
+- [Windows installer plan](docs/windows-installer-plan.md): distribution, signing, and clean-machine acceptance.
+- [Windows installer baseline](docs/windows-installer-baseline.md): pinned source observations and test results.
 - [User guide](README.md): setup and usage.
 - [MIT licence](LICENSE): copyright and redistribution terms.
 

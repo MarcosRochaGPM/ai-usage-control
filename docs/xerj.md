@@ -37,6 +37,8 @@ Use these questions as retrieval checks. Open the matching code and cite the exa
 | How does the summary distinguish an expired window from a reported zero? | `formatWindow` in `src/usage.ts` and the expiry test. |
 | How can a tray click show usage beside the icon without taking focus, while a right-click opens the menu? | The click handlers in `src/main.ts` and placement and window setup in `src/tray-hint.ts`. |
 | How does the Windows setting register the project for startup and reflect the saved state? | `windowsLaunch` and `registerSettings` in `src/settings.ts`. |
+| Which checks distinguish an Authenticode signature from a warning-free first install on Windows? | The distribution decision and release gate in the [Windows installer plan](windows-installer-plan.md). |
+| Which source-run behaviors should remain available in the installed Windows app? | The pinned source facts and observed test results in the [Windows installer baseline](windows-installer-baseline.md). |
 
 ## Credit and submission
 
