@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>AI Usage Control</title>
+  <link rel="stylesheet" href="settings.css">
+  <script src="settings.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../assets/tray.png" width="32" height="32" alt="">
+      <h1>Configurações</h1>
+    </header>
+
+    <label class="setting" for="start-with-windows">
+      <span class="copy">
+        <span id="startup-label">Iniciar com o Windows</span>
+        <span id="startup-description">A barra abre na bandeja ao entrar na sua conta.</span>
+      </span>
+      <span class="switch">
+        <input id="start-with-windows" type="checkbox" role="switch" aria-labelledby="startup-label" aria-describedby="startup-description" disabled>
+        <span class="track" aria-hidden="true"></span>
+      </span>
+    </label>
+    <p id="feedback" role="status"></p>
+  </main>
+</body>
+</html>

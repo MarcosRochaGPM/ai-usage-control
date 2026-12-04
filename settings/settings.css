@@ -1,0 +1,145 @@
+:root {
+  color-scheme: light dark;
+  font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --background: #f4f6fa;
+  --surface: #ffffff;
+  --border: #dbe2ed;
+  --text: #17243d;
+  --muted: #4e5f76;
+  --accent: #2446ba;
+  --off: #68768b;
+  --thumb: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #191c24;
+    --surface: #232734;
+    --border: #3b4355;
+    --text: #f2f4fc;
+    --muted: #b4bed3;
+    --accent: #9cb2ff;
+    --off: #64718a;
+    --thumb: #ffffff;
+  }
+
+  input:checked + .track::after {
+    background: #1c294b;
+  }
+}
+
+@media (forced-colors: active) {
+  .track {
+    forced-color-adjust: none;
+    --off: GrayText;
+    --accent: Highlight;
+    --thumb: Canvas;
+  }
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--background);
+}
+
+main {
+  padding: 24px 26px 0;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 18px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 650;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.copy {
+  display: grid;
+  gap: 3px;
+}
+
+#startup-label {
+  font-weight: 650;
+}
+
+#startup-description,
+#feedback {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.switch {
+  position: relative;
+  flex: 0 0 44px;
+  height: 26px;
+}
+
+input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.track {
+  display: block;
+  height: 100%;
+  border-radius: 20px;
+  background: var(--off);
+  pointer-events: none;
+}
+
+.track::after {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--thumb);
+  content: "";
+}
+
+input:checked + .track {
+  background: var(--accent);
+}
+
+input:checked + .track::after {
+  transform: translateX(18px);
+}
+
+input:focus-visible + .track {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+input:disabled + .track {
+  opacity: 0.55;
+}
+
+#feedback {
+  min-height: 1.45em;
+  margin: 12px 0 0;
+}

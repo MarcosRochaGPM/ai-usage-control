@@ -1,0 +1,21 @@
+# AI Usage Control
+
+> A small Electron tray application that displays Claude session and Codex five-hour usage alongside weekly usage. It demonstrates local provider adapters, expiry-aware formatting, transient tray hints, and opt-in Windows startup.
+
+## Guides
+
+- [Agent instructions](AGENTS.md): entry points and behavior to preserve when changing the app.
+- [Contributor guide](CONTRIBUTING.md): architecture, reproducible baseline, and desktop checks.
+- [XERJ reference guide](docs/xerj.md): pinned retrieval, sample questions, and attribution.
+- [User guide](README.md): setup and usage in Portuguese.
+- [MIT licence](LICENSE): copyright and redistribution terms.
+
+## Source
+
+- [Tray coordinator](src/main.ts)
+- [Click hint](src/tray-hint.ts)
+- [Codex App Server adapter](src/codex.ts)
+- [Claude status-line adapter](src/claude-statusline.ts)
+- [Usage windows](src/usage.ts)
+- [Windows startup settings](src/settings.ts)
+- [Synthetic usage fixtures](test/usage.test.cjs)
