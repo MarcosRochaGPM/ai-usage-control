@@ -59,7 +59,22 @@ Actual sign-in activation and live provider-account checks in the installed app 
 
 ## Clean build preflight
 
-On December 7, 2026, an archive of commit `2d00fcf06825934852ccde3c9d44cdd8080e16c8` passed `npm ci`, all seven source tests, and `npm run package:windows -- --store-identity` on Windows. The build used development identity `AIUsageControl.Development` to exercise the Store build path with package version `1.0.0.0`.
+On December 7, 2026, an archive of commit `2d00fcf06825934852ccde3c9d44cdd8080e16c8` passed `npm ci`, all seven source tests, and the Store build command below on Windows. The preflight used a development identity with package version `1.0.0.0`.
+
+Create the `out` directory if needed and save this JSON as `out/preflight-identity.json`.
+
+```json
+{
+  "name": "AIUsageControl.Development",
+  "publisher": "CN=AI Usage Control Development",
+  "publisherDisplayName": "AI Usage Control Development",
+  "version": "1.0.0.0"
+}
+```
+
+```sh
+npm run package:windows -- --store-identity out/preflight-identity.json
+```
 
 MakeAppx accepted the x64 package. The unsigned artifact had SHA-256 `5dfc584b8e27b38da5370fb35bb870419394652a7a9104af92459de2050e9924`. The archive inspection verified the tray executable, Store logos, Settings page, Claude relay, x64 ConPTY module, and Windows startup helper. The manifest kept startup off by default. A development-signed copy installed in Windows Sandbox build `26100`.
 
