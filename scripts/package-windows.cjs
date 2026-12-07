@@ -1,6 +1,6 @@
 const { execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } = require('node:fs');
+const { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } = require('node:fs');
 const { dirname, join } = require('node:path');
 const { parseArgs } = require('node:util');
 const appPackage = require('../package.json');
@@ -67,6 +67,20 @@ function packageWindows() {
     }
     run(process.execPath, [require.resolve('typescript/bin/tsc'), '--outDir', join(app, 'dist')]);
     run(process.execPath, [npm, 'ci', '--omit=dev', '--no-audit', '--no-fund'], app);
+    const pty = join(app, 'node_modules', 'node-pty');
+    const prebuilds = join(pty, 'prebuilds');
+    // The package declares x64. Keep the matching prebuild and the runtime files it loads.
+    for (const platform of readdirSync(prebuilds)) {
+      if (platform !== 'win32-x64') rmSync(join(prebuilds, platform), { recursive: true });
+    }
+    const bundledConpty = join(pty, 'third_party', 'conpty');
+    for (const revision of readdirSync(bundledConpty, { withFileTypes: true })) {
+      if (revision.isDirectory()) rmSync(join(bundledConpty, revision.name, 'win10-arm64'), { recursive: true, force: true });
+    }
+    for (const path of ['src', 'typings', 'scripts', 'binding.gyp', 'README.md',
+      'prebuilds/win32-x64/conpty.pdb', 'prebuilds/win32-x64/conpty_console_list.pdb']) {
+      rmSync(join(pty, path), { recursive: true, force: true });
+    }
     run('cl.exe', [
       '/nologo', '/std:c++17', '/EHsc', '/O2', '/MT',
       `/I${join(sdk, 'Include', sdkVersion, 'cppwinrt')}`,

@@ -56,3 +56,21 @@ On December 7, 2026, the local changes on top of `4afc866` built successfully wi
 | External Claude status line across upgrade | An external Node.js process used the same copied command before and after the MSIX upgrade. It wrote two distinct synthetic readings, and the launcher selected the newer packaged relay revision after the update. |
 
 Actual sign-in activation and live provider-account checks in the installed app are pending. The [Store submission draft](windows-store-submission.md) covers the next handoff. Store certification and the clean-machine SmartScreen check require the production identity and official distribution channel.
+
+## Clean build preflight
+
+On December 7, 2026, an archive of commit `2d00fcf06825934852ccde3c9d44cdd8080e16c8` passed `npm ci`, all seven source tests, and `npm run package:windows -- --store-identity` on Windows. The build used development identity `AIUsageControl.Development` to exercise the Store build path with package version `1.0.0.0`.
+
+MakeAppx accepted the x64 package. The unsigned artifact had SHA-256 `5dfc584b8e27b38da5370fb35bb870419394652a7a9104af92459de2050e9924`. The archive inspection verified the tray executable, Store logos, Settings page, Claude relay, x64 ConPTY module, and Windows startup helper. The manifest kept startup off by default. A development-signed copy installed in Windows Sandbox build `26100`.
+
+The follow-up build removed Node.js pseudoterminal prebuilds for other platforms, ARM64 ConPTY support files, and Node-PTY development sources and symbols. The unsigned package had SHA-256 `eccd663492c634d7ff86d3ad6bc5f8db2af2c4fd27196c6fc6182c60b1456493`. Inspection of the extracted package found 16 x64 PE files. A smoke test loaded its native ConPTY module and ran a synthetic local command.
+
+## Certification Kit preflight
+
+The first full Windows App Certification Kit `10.0.26100.4188` run produced 16 passes, seven failures, and one warning in Windows Sandbox. The manifest and visual identity checks passed. Six metadata checks failed to initialize because the guest lacked the SDK platform metadata. After staging the matching SDK metadata, all six passed in a targeted rerun.
+
+The optional **Blocked executables** test reported process-launch references in Electron, ConPTY, and bundled resources. Microsoft describes this as an informational Windows S mode check. The installed-provider workflows use local CLI subprocesses and require validation on the intended Windows configuration. The reviewer notes document this behavior. [Desktop Bridge test guidance](https://learn.microsoft.com/en-us/windows/uwp/debug-test-perf/windows-desktop-bridge-app-tests#42-blocked-executables)
+
+The kit reported a DPI warning in the guest. The SDK manifest tool extracted the Electron executable's embedded `dpiAware` value of `true/pm`, and a separate runtime call to `GetProcessDpiAwareness` returned per-monitor DPI awareness for the installed tray process. Check the visible tray and Settings at different display scales on the persistent test VM.
+
+The full rerun on the x64-only package returned **Warning** with 22 passes, one failure in the optional Windows S mode process-launch test, and one DPI warning. There were zero failed required tests. The signed development copy had SHA-256 `4db83f3bd3e6fb5c512213b15f9385f82f8a8d41ee6daaf18114a7665d0b07d6`. It installed, opened one tray instance, and uninstalled in the same guest. Repeat certification checks for the package with the assigned Partner Center identity.

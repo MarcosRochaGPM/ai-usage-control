@@ -10,9 +10,9 @@ A standard user on Windows 11 x64 can install AI Usage Control through the Micro
 
 | Area | Verified | Remaining |
 | --- | --- | --- |
-| E1 package build | The local Windows SDK build creates an x64 development MSIX. MakeAppx validates the package and the build prints its SHA-256. | Build from a clean, pinned commit with the exact Store identity. |
+| E1 package build | A clean archive of the packaging commit built a development-identity x64 MSIX through the Store build path. MakeAppx validated the package and reported its SHA-256. The follow-up x64-only payload passed inspection and its native pseudoterminal smoke test. | Build from a clean, pinned commit with the exact Store identity. |
 | E2 installed behavior | Windows Sandbox verified installation, one tray instance from Start, and uninstall. An upgrade preserved both startup choices and an external Node.js process used the same Claude relay command across versions. | Verify sign-in, remaining tray controls, and live checks for both providers on a persistent test installation. |
-| E3 Store submission | The Windows App Certification Kit is available on the build machine. The [Store submission draft](windows-store-submission.md) includes the listing draft, privacy policy draft, and review notes. | Reserve the app name, confirm the listing and public links, run local certification tests, and obtain Store certification. |
+| E3 Store submission | The x64 development preflight has no failed required tests in the Windows App Certification Kit. The report has a DPI warning and an optional S mode process-launch finding. The [Store submission draft](windows-store-submission.md) includes the listing draft, privacy policy draft, and review notes. | Reserve the app name, confirm the listing and public links, rerun the preflight against the Store candidate, and obtain Store certification. |
 | E4 release gate | The development tests used a disposable guest with a development certificate. | Confirm access to a clean Windows 11 x64 VM with Microsoft Store access. Collect installation evidence through the Store. |
 
 ## Distribution decision

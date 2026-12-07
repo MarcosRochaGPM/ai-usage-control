@@ -21,6 +21,7 @@ AI Usage Control shows the current-session and weekly usage limits reported by C
 - The app is a tray utility. Launch **AI Usage Control** from Start. If the icon is in the overflow area, open the notification area overflow. Hover or click the icon to view usage. Right-click to open **Refresh now** or **Settings…**.
 - A fresh installation defaults to **Start with Windows** off. Open Settings from the tray to check the optional startup preference. Closing Settings leaves the tray app active.
 - The `runFullTrust` declaration supports the Electron desktop tray app, subprocesses for the local provider CLIs, and the Windows startup task. These features run under the Windows user's account.
+- The local Desktop Bridge preflight reports process-launch references in Electron and the x64 ConPTY module. The app launches the installed provider CLIs, and Claude Code invokes the local Node.js status-line relay. Test these features on standard Windows 11 desktop with the documented prerequisites. Windows S mode compatibility still needs verification. [Desktop Bridge test guidance](https://learn.microsoft.com/en-us/windows/uwp/debug-test-perf/windows-desktop-bridge-app-tests#42-blocked-executables)
 - For live usage, follow the provider setup in the public README. Supply dedicated demo access through the private certification field for the authenticated flows included in the review. Provider CLI and account setup instructions should let a reviewer reproduce the reading with the submitted package.
 
 ## Listing assets to capture from the candidate
