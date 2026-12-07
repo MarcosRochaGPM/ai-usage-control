@@ -11,6 +11,7 @@
   "scripts": {
     "build": "tsc",
     "start": "npm run build && electron .",
+    "package:windows": "node scripts/package-windows.cjs",
     "test": "npm run build && node --test"
   },
   "dependencies": {

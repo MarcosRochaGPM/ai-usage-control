@@ -23,6 +23,8 @@ The app runs in the tray. Click the icon to show the same summary for a few seco
 
 Open **Settings…** in the tray menu and turn on **Start with Windows**. The app opens in the tray when you sign in to Windows. Use the same switch to turn this off.
 
+For Windows x64 packaging instructions, see the [MSIX build guide](docs/windows-msix-build.md).
+
 ## Codex
 
 Make sure `codex` is on your `PATH` and sign in to your ChatGPT account with `codex login`. The app checks your limits at startup and every minute using the [Codex App Server](https://developers.openai.com/codex/app-server/). To use a different CLI executable, set `AI_USAGE_BAR_CODEX` to its path before starting the app.
