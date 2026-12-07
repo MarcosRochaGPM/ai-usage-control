@@ -1,18 +1,56 @@
-import { randomUUID } from 'node:crypto';
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type Usage, usageWindow } from './usage';
 
-export const claudeCacheFile = join(homedir(), '.ai-usage-bar', 'claude-usage.json');
+const claudeDirectory = join(homedir(), '.ai-usage-bar');
+export const claudeCacheFile = join(claudeDirectory, 'claude-usage.json');
 
 export function claudeStatusLineConfiguration() {
-  const script = pathToFileURL(join(__dirname, 'claude-statusline.js')).href;
+  const script = pathToFileURL(process.windowsStore
+    ? installPackagedStatusLine()
+    : join(__dirname, 'claude-statusline.js')).href;
   // Keep the quoted command valid in Bash and PowerShell, including paths with shell characters.
   const url = script.replace(/['"$`!&]/g, (character) => `%${character.charCodeAt(0).toString(16)}`);
   return { statusLine: { type: 'command', command: `node -e "import('${url}')"` } };
+}
+
+function installPackagedStatusLine(): string {
+  const directory = join(claudeDirectory, 'status-line');
+  const launcher = join(directory, 'relay.cjs');
+  const files = ['claude-statusline.js', 'claude.js', 'usage.js']
+    .map((name) => ({ name, contents: readFileSync(join(__dirname, name)) }));
+  const hash = createHash('sha256');
+  for (const { name, contents } of files) hash.update(name).update(contents);
+  const revision = hash.digest('hex');
+  const installed = join(directory, revision);
+  const command = `require('./${revision}/claude-statusline.js');\n`;
+
+  // MSIX updates move the application to a new directory. Publish a complete
+  // relay revision before switching the launcher used by existing configurations.
+  if (!existsSync(installed)) {
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    const staging = mkdtempSync(join(directory, 'relay-'));
+    try {
+      for (const { name, contents } of files) writeFileSync(join(staging, name), contents);
+      writeFileSync(join(staging, 'package.json'), '{"type":"commonjs"}\n');
+      try {
+        renameSync(staging, installed);
+      } catch (error) {
+        if (!existsSync(installed)) throw error;
+      }
+    } finally {
+      rmSync(staging, { recursive: true, force: true });
+    }
+  }
+
+  if (!existsSync(launcher) || readFileSync(launcher, 'utf8') !== command) {
+    replaceFile(launcher, command);
+  }
+  return launcher;
 }
 
 interface ClaudeWindow {
@@ -43,9 +81,13 @@ export async function readClaudeUsage(file = claudeCacheFile): Promise<Usage> {
 
 export function writeClaudeUsage(usage: Usage, file = claudeCacheFile): void {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  replaceFile(file, JSON.stringify(usage));
+}
+
+function replaceFile(file: string, contents: string): void {
   const temporaryFile = `${file}.${randomUUID()}.tmp`;
   try {
-    writeFileSync(temporaryFile, JSON.stringify(usage), { flag: 'wx', mode: 0o600 });
+    writeFileSync(temporaryFile, contents, { flag: 'wx', mode: 0o600 });
     renameSync(temporaryFile, file);
   } finally {
     rmSync(temporaryFile, { force: true });

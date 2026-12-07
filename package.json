@@ -11,7 +11,8 @@
   "scripts": {
     "build": "tsc",
     "start": "npm run build && electron .",
-    "test": "npm run build && node --test"
+    "package:windows": "node scripts/package-windows.cjs",
+    "test": "npm run build && node --test \"test/*.test.cjs\""
   },
   "dependencies": {
     "cross-spawn": "^8.0.0",

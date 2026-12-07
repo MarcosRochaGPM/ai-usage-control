@@ -1,11 +1,14 @@
+import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { app, BrowserWindow, ipcMain } from 'electron';
 
 const settingsPage = join(__dirname, '..', 'settings', 'index.html');
 const settingsUrl = pathToFileURL(settingsPage).href;
 const windowTitle = 'AI Usage Control';
 const loginItemName = 'AI Usage Bar';
+const run = promisify(execFile);
 let settingsWindow: BrowserWindow | undefined;
 
 function windowsLaunch() {
@@ -24,9 +27,20 @@ function findLoginItem(launch: ReturnType<typeof windowsLaunch>) {
   );
 }
 
+async function packagedStartup(requestedState: boolean | undefined): Promise<boolean> {
+  const action = requestedState === undefined ? 'read' : requestedState ? 'enable' : 'disable';
+  const { stdout } = await run(join(process.resourcesPath, 'startup-task.exe'), [action], {
+    windowsHide: true,
+    timeout: 10_000,
+  });
+  const state = stdout.trim();
+  if (state !== 'enabled' && state !== 'disabled') throw new Error('Invalid Windows startup task state.');
+  return state === 'enabled';
+}
+
 export function registerSettings(): void {
   const launch = windowsLaunch();
-  if (launch.args.length > 0) {
+  if (!process.windowsStore && launch.args.length > 0) {
     const legacyArgs = launch.args.map((arg) => `"${arg}"`);
     const legacy = findLoginItem({ ...launch, args: legacyArgs });
     if (legacy) {
@@ -46,10 +60,12 @@ export function registerSettings(): void {
       throw new Error('The startup settings request came from an invalid source.');
     }
 
+    if (requestedState !== undefined && typeof requestedState !== 'boolean') {
+      throw new TypeError('The startup preference must be a boolean.');
+    }
+    if (process.windowsStore) return packagedStartup(requestedState);
+
     if (requestedState !== undefined) {
-      if (typeof requestedState !== 'boolean') {
-        throw new TypeError('The startup preference must be a boolean.');
-      }
       app.setLoginItemSettings({ ...launch, name: loginItemName, openAtLogin: requestedState });
     }
 
@@ -84,7 +100,7 @@ export function showSettings(): void {
   });
   settingsWindow = window;
   window.removeMenu();
-  if (process.platform === 'win32') {
+  if (process.platform === 'win32' && !process.windowsStore) {
     const launch = windowsLaunch();
     const relaunchCommand = [launch.path, ...launch.args]
       .map((path) => `"${path.replace(/\\+$/, '$&$&')}"`)

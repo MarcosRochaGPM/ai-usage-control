@@ -60,7 +60,11 @@ function startTray(): void {
         void claudeRefresh.refresh();
       } },
       { label: 'Copy Claude Code configuration', click: () => {
-        clipboard.writeText(JSON.stringify(claudeStatusLineConfiguration(), null, 2));
+        try {
+          clipboard.writeText(JSON.stringify(claudeStatusLineConfiguration(), null, 2));
+        } catch (error) {
+          console.error('AI Usage Control: failed to prepare the Claude Code configuration.', error);
+        }
       } },
       { label: 'Settings…', click: showSettings, visible: process.platform === 'win32' },
       { type: 'separator' },
