@@ -11,7 +11,7 @@ AI Usage Control is a TypeScript and Electron desktop tray app. Use the [contrib
 
 - Follow the main-process entry point in `src/main.ts` through the relevant provider, the normalized usage model in `src/usage.ts`, and the tray display. Hover, click, and the tray menu share the same summary.
 - Treat a missing or expired window as unavailable. Keep a reported `0%` distinct from missing data, and keep the two provider windows independent.
-- Keep Claude's rate-limit snapshot limited to the normalized percentages and reset times. Use the Codex App Server for Codex reads and the documented Claude Code status-line payload for Claude reads.
+- Keep Claude's rate-limit snapshot limited to the normalized percentages and reset times. Use the Codex App Server for Codex and the documented Claude Code status-line payload for the shared Claude windows. Read the optional plan and Fable details from Claude Code's own commands and keep those details in memory.
 - Keep Windows startup opt-in through Settings. When changing startup or the tray lifecycle, check that closing Settings leaves the tray active and that an ordinary launch opens only the tray.
 
 ## Verify changes
