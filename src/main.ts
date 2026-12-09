@@ -6,7 +6,9 @@ import { syncClaudeUsage } from './claude-sync';
 import { readCodexUsage } from './codex';
 import { registerSettings, showSettings } from './settings';
 import { showTrayHint } from './tray-hint';
-import { formatClaudeSummary, formatCodexSummary, type ClaudeDetails, type UsageReading } from './usage';
+import {
+  formatClaudeSummary, formatCodexSummary, unavailableUsageMarker, type ClaudeDetails, type UsageReading,
+} from './usage';
 
 let tray: Tray | undefined;
 
@@ -45,15 +47,20 @@ function startTray(): void {
 
   function render(): void {
     const now = Date.now();
+    const title = 'Usage limits';
     const claudeRows = formatClaudeSummary(claude.reading, claudeDetails, now);
     const codexRows = formatCodexSummary(codex.reading.usage, now);
-    const tooltip = ['Usage limits', ...claudeRows, '-----', ...codexRows].join('\n');
+    const longestRow = Math.max(...[title, ...claudeRows, ...codexRows].map((row) => row.length));
+    // Em dashes are roughly twice as wide as the average character in the native tooltip.
+    const divider = unavailableUsageMarker.repeat(Math.ceil(longestRow / 2));
+    const tooltip = [title, divider, ...claudeRows, divider, ...codexRows].join('\n');
     if (tooltip === displayedTooltip) return;
     displayedTooltip = tooltip;
 
     if (!customHover && !hint) usageTray.setToolTip(tooltip);
     contextMenu = Menu.buildFromTemplate([
-      { label: 'Usage limits', enabled: false },
+      { label: title, enabled: false },
+      { type: 'separator' },
       ...claudeRows.map((label) => ({ label, enabled: false })),
       { type: 'separator' },
       ...codexRows.map((label) => ({ label, enabled: false })),

@@ -1,4 +1,5 @@
 import { BrowserWindow, screen, type Rectangle, type Size } from 'electron';
+import { unavailableUsageMarker } from './usage';
 
 function hintBounds(anchor: Rectangle, workArea: Rectangle, size: Size): Rectangle {
   const gap = 8;
@@ -45,7 +46,13 @@ export function showTrayHint(text: string, iconBounds?: Rectangle, stayOpen = fa
   });
   window.setIgnoreMouseEvents(true);
 
-  const content = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  const content = text.split('\n').map((row) => {
+    if (row === unavailableUsageMarker.repeat(row.length)) {
+      return `<div class="divider" aria-hidden="true"><span>${row.repeat(2)}</span></div>`;
+    }
+    const escaped = row.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    return `<div>${escaped}</div>`;
+  }).join('');
   const html = `<!doctype html>
     <html lang="en">
       <head>
@@ -55,31 +62,41 @@ export function showTrayHint(text: string, iconBounds?: Rectangle, stayOpen = fa
         <style>
           :root { color-scheme: light dark; }
           body { margin: 0; }
-          pre {
+          .summary {
             display: inline-block;
-            margin: 0;
             padding: 6px 10px;
             border: 1px solid #ccc;
             border-radius: 5px;
             color: #202020;
             background: #fafafa;
             font: 12px/16px "Segoe UI", system-ui, sans-serif;
+            white-space: pre;
+          }
+          .divider {
+            position: relative;
+            height: 1lh;
+            overflow: hidden;
+          }
+          .divider span {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline-start: 0;
           }
           @media (prefers-color-scheme: dark) {
-            pre { border-color: #3d3d3d; color: #f5f5f5; background: #2b2b2b; }
+            .summary { border-color: #3d3d3d; color: #f5f5f5; background: #2b2b2b; }
           }
           @media (forced-colors: active) {
-            pre { border-color: CanvasText; color: CanvasText; background: Canvas; }
+            .summary { border-color: CanvasText; color: CanvasText; background: Canvas; }
           }
         </style>
       </head>
-      <body><pre role="tooltip">${content}</pre></body>
+      <body><div class="summary" role="tooltip">${content}</div></body>
     </html>`;
 
   void window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`).then(async () => {
     if (window.isDestroyed()) return;
     const size: Size = await window.webContents.executeJavaScript(
-      "const { width, height } = document.querySelector('pre').getBoundingClientRect(); ({ width, height })",
+      "const { width, height } = document.querySelector('.summary').getBoundingClientRect(); ({ width, height })",
     );
     if (window.isDestroyed()) return;
 

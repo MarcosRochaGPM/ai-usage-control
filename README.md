@@ -4,12 +4,13 @@ AI Usage Control is an Electron tray app for Windows, macOS, and Linux. Hover ov
 
 ```text
 Usage limits
+————————————————————————
 Claude · Max plan
 5-hour limit: 24% (resets Jun 8, 11:50 AM)
 Weekly · all models: 41% (resets Jun 11, 5:00 AM)
 Weekly · Fable: 8% (resets Jun 11, 5:00 AM)
 Updated 7m ago
------
+————————————————————————
 Codex
 5-hour limit: 12% (resets Jun 8, 2:10 PM)
 Weekly limit: 36% (resets Jun 12, 7:00 AM)

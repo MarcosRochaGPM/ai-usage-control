@@ -18,6 +18,8 @@ export interface ClaudeDetails {
   fable?: { window: UsageWindow; updatedAt: number };
 }
 
+export const unavailableUsageMarker = '—';
+
 export function usageWindow(usedPercent: unknown, resetsAt: unknown): UsageWindow | undefined {
   if (typeof usedPercent !== 'number' || !Number.isFinite(usedPercent) || usedPercent < 0) {
     return undefined;
@@ -38,13 +40,13 @@ const resetDate = new Intl.DateTimeFormat('en-US', {
 const readingAge = new Intl.RelativeTimeFormat('en-US', { numeric: 'always', style: 'narrow' });
 
 function formatWindow(window: UsageWindow | undefined, now: number, showReset?: 'time' | 'date'): string {
-  if (!window) return '—';
+  if (!window) return unavailableUsageMarker;
 
   const percent = `${Math.round(window.usedPercent)}%`;
   if (window.resetsAt === undefined) return percent;
 
   const reset = new Date(window.resetsAt * 1000);
-  if (reset.getTime() <= now) return showReset ? 'awaiting update' : '—';
+  if (reset.getTime() <= now) return showReset ? 'awaiting update' : unavailableUsageMarker;
   if (!Number.isFinite(reset.getTime())) return percent;
   if (showReset === 'time') return `${percent} (resets at ${resetClock.format(reset)})`;
   if (showReset === 'date') return `${percent} (resets ${resetDate.format(reset)})`;
