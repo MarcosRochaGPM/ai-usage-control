@@ -18,8 +18,6 @@ export interface ClaudeDetails {
   fable?: { window: UsageWindow; updatedAt: number };
 }
 
-export type UsageProvider = 'Claude' | 'Codex';
-
 export function usageWindow(usedPercent: unknown, resetsAt: unknown): UsageWindow | undefined {
   if (typeof usedPercent !== 'number' || !Number.isFinite(usedPercent) || usedPercent < 0) {
     return undefined;
@@ -53,10 +51,17 @@ function formatWindow(window: UsageWindow | undefined, now: number, showReset?: 
   return percent;
 }
 
-export function formatUsage(usage: Usage, provider: UsageProvider, now = Date.now()): string {
-  const sessionLabel = provider === 'Claude' ? 'Current session' : '5 h';
-  const session = formatWindow(usage.fiveHour, now, provider === 'Claude' ? 'time' : undefined);
-  return `${sessionLabel}: ${session} · weekly: ${formatWindow(usage.weekly, now)}`;
+export function formatClaudeStatusLine(usage: Usage, now = Date.now()): string {
+  const session = formatWindow(usage.fiveHour, now, 'time');
+  return `Current session: ${session} · weekly: ${formatWindow(usage.weekly, now)}`;
+}
+
+export function formatCodexSummary(usage: Usage, now = Date.now()): string[] {
+  return [
+    'Codex',
+    `5-hour limit: ${formatWindow(usage.fiveHour, now, 'date')}`,
+    `Weekly limit: ${formatWindow(usage.weekly, now, 'date')}`,
+  ];
 }
 
 export function formatClaudeSummary(reading: UsageReading, details: ClaudeDetails, now = Date.now()): string[] {

@@ -6,7 +6,7 @@ import { syncClaudeUsage } from './claude-sync';
 import { readCodexUsage } from './codex';
 import { registerSettings, showSettings } from './settings';
 import { showTrayHint } from './tray-hint';
-import { formatClaudeSummary, formatUsage, type ClaudeDetails, type UsageReading } from './usage';
+import { formatClaudeSummary, formatCodexSummary, type ClaudeDetails, type UsageReading } from './usage';
 
 let tray: Tray | undefined;
 
@@ -47,7 +47,7 @@ function startTray(): void {
     const now = Date.now();
     const summaries = [
       ...formatClaudeSummary(claude.reading, claudeDetails, now),
-      `Codex: ${formatUsage(codex.reading.usage, 'Codex', now)}`,
+      ...formatCodexSummary(codex.reading.usage, now),
     ];
     const tooltip = ['Usage limits', ...summaries].join('\n');
     if (tooltip === displayedTooltip) return;

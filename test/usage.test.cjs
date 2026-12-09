@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const { readClaudeUsage } = require('../dist/claude.js');
 const { parseClaudeFable, parseClaudePlan } = require('../dist/claude-sync.js');
 const { parseCodexRateLimits } = require('../dist/codex.js');
-const { formatClaudeSummary, formatUsage } = require('../dist/usage.js');
+const { formatClaudeStatusLine, formatClaudeSummary, formatCodexSummary } = require('../dist/usage.js');
 
 const now = Math.floor(Date.now() / 1000) * 1000;
 const futureReset = now / 1000 + 3600;
@@ -20,41 +20,60 @@ const localResetDate = new Date(futureReset * 1000).toLocaleString('en-US', {
 const fiveHour = { usedPercent: 24, resetsAt: futureReset };
 const weekly = { usedPercent: 41, resetsAt: futureReset };
 
-test('Codex selects its own bucket and matches each window by duration', () => {
+test('Codex matches each window by duration and shows its own local reset date and time', () => {
+  const codexWeekly = { ...weekly, resetsAt: futureReset + 2 * 24 * 60 * 60 };
+  const weeklyResetDate = new Date(codexWeekly.resetsAt * 1000).toLocaleString('en-US', {
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  });
   const usage = parseCodexRateLimits({
     rateLimits: { primary: { usedPercent: 99, windowDurationMins: 300 } },
     rateLimitsByLimitId: {
       codex_other: { primary: { usedPercent: 95, windowDurationMins: 300 } },
       codex: {
-        primary: { ...weekly, windowDurationMins: 10_080 },
+        primary: { ...codexWeekly, windowDurationMins: 10_080 },
         secondary: { ...fiveHour, windowDurationMins: 300 },
       },
     },
   });
 
-  assert.deepEqual(usage, { fiveHour, weekly });
+  assert.deepEqual(usage, { fiveHour, weekly: codexWeekly });
+  assert.deepEqual(formatCodexSummary(usage, now), [
+    'Codex',
+    `5-hour limit: 24% (resets ${localResetDate})`,
+    `Weekly limit: 41% (resets ${weeklyResetDate})`,
+  ]);
 });
 
 test('Codex shows a weekly-only account without inferring a missing limit', () => {
   const usage = parseCodexRateLimits({
     rateLimits: {
       limitId: 'codex',
-      primary: { ...weekly, usedPercent: 0, windowDurationMins: 10_080 },
+      primary: { usedPercent: 0, windowDurationMins: 10_080, resetsAt: null },
       secondary: null,
     },
   });
 
-  assert.equal(formatUsage(usage, 'Codex', now), '5 h: — · weekly: 0%');
+  assert.deepEqual(formatCodexSummary(usage, now), ['Codex', '5-hour limit: —', 'Weekly limit: 0%']);
+});
+
+test('expired Codex windows await an update independently', () => {
+  const expired = { usedPercent: 90, resetsAt: now / 1000 };
+  assert.deepEqual(formatCodexSummary({ fiveHour: expired, weekly }, now), [
+    'Codex', '5-hour limit: awaiting update', `Weekly limit: 41% (resets ${localResetDate})`,
+  ]);
+  assert.deepEqual(formatCodexSummary({ fiveHour, weekly: expired }, now), [
+    'Codex', `5-hour limit: 24% (resets ${localResetDate})`, 'Weekly limit: awaiting update',
+  ]);
 });
 
 test('an expired Claude session waits for an update while a valid weekly window remains', () => {
   const usage = { fiveHour: { ...fiveHour, resetsAt: now / 1000 }, weekly };
 
-  assert.equal(formatUsage(usage, 'Claude', now), 'Current session: awaiting update · weekly: 41%');
-  assert.equal(formatUsage({ weekly }, 'Claude', now), 'Current session: — · weekly: 41%');
-  assert.equal(formatUsage({ ...usage, fiveHour: { ...fiveHour, usedPercent: 0 } }, 'Claude', now),
+  assert.equal(formatClaudeStatusLine(usage, now), 'Current session: awaiting update · weekly: 41%');
+  assert.equal(formatClaudeStatusLine({ weekly }, now), 'Current session: — · weekly: 41%');
+  assert.equal(formatClaudeStatusLine({ ...usage, fiveHour: { ...fiveHour, usedPercent: 0 } }, now),
     `Current session: 0% (resets at ${localResetTime}) · weekly: 41%`);
-  assert.equal(formatUsage({ fiveHour: { usedPercent: 24 }, weekly }, 'Claude', now),
+  assert.equal(formatClaudeStatusLine({ fiveHour: { usedPercent: 24 }, weekly }, now),
     'Current session: 24% · weekly: 41%');
 });
 
