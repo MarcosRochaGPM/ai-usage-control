@@ -4,12 +4,16 @@ AI Usage Control is an Electron tray app for Windows, macOS, and Linux. Hover ov
 
 ```text
 Usage limits
+————————————————————————
 Claude · Max plan
 5-hour limit: 24% (resets Jun 8, 11:50 AM)
 Weekly · all models: 41% (resets Jun 11, 5:00 AM)
 Weekly · Fable: 8% (resets Jun 11, 5:00 AM)
 Updated 7m ago
-Codex: 5 h: 12% · weekly: 36%
+————————————————————————
+Codex
+5-hour limit: 12% (resets Jun 8, 2:10 PM)
+Weekly limit: 36% (resets Jun 12, 7:00 AM)
 ```
 
 ## Run the app
@@ -30,6 +34,8 @@ Open **Settings…** in the tray menu and turn on **Start with Windows**. The ap
 ## Codex
 
 Make sure `codex` is on your `PATH` and sign in to your ChatGPT account with `codex login`. The app checks your limits at startup and every minute using the [Codex App Server](https://developers.openai.com/codex/app-server/). To use a different CLI executable, set `AI_USAGE_BAR_CODEX` to its path before starting the app.
+
+The tray shows the percentage used in each available Codex window and its local reset date and time when reported. An expired limit shows **awaiting update** until the next reading.
 
 ## Claude
 

@@ -18,7 +18,7 @@ export interface ClaudeDetails {
   fable?: { window: UsageWindow; updatedAt: number };
 }
 
-export type UsageProvider = 'Claude' | 'Codex';
+export const unavailableUsageMarker = '—';
 
 export function usageWindow(usedPercent: unknown, resetsAt: unknown): UsageWindow | undefined {
   if (typeof usedPercent !== 'number' || !Number.isFinite(usedPercent) || usedPercent < 0) {
@@ -40,23 +40,30 @@ const resetDate = new Intl.DateTimeFormat('en-US', {
 const readingAge = new Intl.RelativeTimeFormat('en-US', { numeric: 'always', style: 'narrow' });
 
 function formatWindow(window: UsageWindow | undefined, now: number, showReset?: 'time' | 'date'): string {
-  if (!window) return '—';
+  if (!window) return unavailableUsageMarker;
 
   const percent = `${Math.round(window.usedPercent)}%`;
   if (window.resetsAt === undefined) return percent;
 
   const reset = new Date(window.resetsAt * 1000);
-  if (reset.getTime() <= now) return showReset ? 'awaiting update' : '—';
+  if (reset.getTime() <= now) return showReset ? 'awaiting update' : unavailableUsageMarker;
   if (!Number.isFinite(reset.getTime())) return percent;
   if (showReset === 'time') return `${percent} (resets at ${resetClock.format(reset)})`;
   if (showReset === 'date') return `${percent} (resets ${resetDate.format(reset)})`;
   return percent;
 }
 
-export function formatUsage(usage: Usage, provider: UsageProvider, now = Date.now()): string {
-  const sessionLabel = provider === 'Claude' ? 'Current session' : '5 h';
-  const session = formatWindow(usage.fiveHour, now, provider === 'Claude' ? 'time' : undefined);
-  return `${sessionLabel}: ${session} · weekly: ${formatWindow(usage.weekly, now)}`;
+export function formatClaudeStatusLine(usage: Usage, now = Date.now()): string {
+  const session = formatWindow(usage.fiveHour, now, 'time');
+  return `Current session: ${session} · weekly: ${formatWindow(usage.weekly, now)}`;
+}
+
+export function formatCodexSummary(usage: Usage, now = Date.now()): string[] {
+  return [
+    'Codex',
+    `5-hour limit: ${formatWindow(usage.fiveHour, now, 'date')}`,
+    `Weekly limit: ${formatWindow(usage.weekly, now, 'date')}`,
+  ];
 }
 
 export function formatClaudeSummary(reading: UsageReading, details: ClaudeDetails, now = Date.now()): string[] {
