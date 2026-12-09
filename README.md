@@ -1,6 +1,8 @@
 # AI Usage Control
 
-AI Usage Control is an Electron tray app for Windows, macOS, and Linux. Hover over the tray icon to see your Claude and Codex usage limits. For Claude, the summary includes the subscription plan, local reset dates and times, and the age of the latest reading when available.
+AI Usage Control is an Electron tray app for Windows, macOS, and Linux. Hover over the tray icon to see your Claude and Codex five-hour and weekly limits, with local reset dates and times when available. The Claude summary also includes the subscription plan, the weekly Fable limit, and the age of the latest reading when available.
+
+**Version 0.3.0** gives Codex separate limit rows and adds dividers below the title and between providers. [Changelog](CHANGELOG.md#030)
 
 ```text
 Usage limits
