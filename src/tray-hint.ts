@@ -23,7 +23,7 @@ function hintBounds(anchor: Rectangle, workArea: Rectangle, size: Size): Rectang
   };
 }
 
-export function showTrayHint(text: string, iconBounds?: Rectangle): BrowserWindow {
+export function showTrayHint(text: string, iconBounds?: Rectangle, stayOpen = false): BrowserWindow {
   const cursor = screen.getCursorScreenPoint();
   const anchor = iconBounds && iconBounds.width > 0 && iconBounds.height > 0
     ? iconBounds
@@ -86,8 +86,10 @@ export function showTrayHint(text: string, iconBounds?: Rectangle): BrowserWindo
     window.setBounds(hintBounds(anchor, workArea, size));
     window.showInactive();
     if (!window.isVisible()) window.show();
-    const timeout = setTimeout(() => window.destroy(), 3500);
-    window.once('closed', () => clearTimeout(timeout));
+    if (!stayOpen) {
+      const timeout = setTimeout(() => window.destroy(), 3500);
+      window.once('closed', () => clearTimeout(timeout));
+    }
   }).catch((error: unknown) => {
     if (window.isDestroyed()) return;
     console.error('AI Usage Control: failed to show the tray summary.', error);

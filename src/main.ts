@@ -1,20 +1,19 @@
 import { join } from 'node:path';
-import { app, clipboard, Menu, Tray, type BrowserWindow } from 'electron';
+import { app, clipboard, Menu, Tray, type BrowserWindow, type Rectangle } from 'electron';
 import { claudeStatusLineConfiguration, readClaudeUsage } from './claude';
 import { createClaudeRefresh } from './claude-refresh';
 import { syncClaudeUsage } from './claude-sync';
 import { readCodexUsage } from './codex';
 import { registerSettings, showSettings } from './settings';
 import { showTrayHint } from './tray-hint';
-import { formatUsage, type Usage, type UsageProvider } from './usage';
+import { formatClaudeSummary, formatUsage, type ClaudeDetails, type UsageReading } from './usage';
 
 let tray: Tray | undefined;
 
 interface Provider {
-  name: UsageProvider;
-  read: (signal: AbortSignal) => Promise<Usage>;
+  read: (signal: AbortSignal) => Promise<UsageReading>;
   interval: number;
-  usage: Usage;
+  reading: UsageReading;
   pending: boolean;
 }
 
@@ -26,31 +25,35 @@ function startTray(): void {
   tray = usageTray;
   const shutdown = new AbortController();
   const claude: Provider = {
-    name: 'Claude', read: () => readClaudeUsage(), interval: 5_000, usage: {}, pending: false,
+    read: () => readClaudeUsage(), interval: 5_000, reading: { usage: {} }, pending: false,
   };
-  const providers: Provider[] = [
-    claude,
-    {
-      name: 'Codex',
-      read: (signal) => readCodexUsage(signal, app.getVersion()),
-      interval: 60_000,
-      usage: {},
-      pending: false,
-    },
-  ];
+  const codex: Provider = {
+    read: async (signal) => ({ usage: await readCodexUsage(signal, app.getVersion()) }),
+    interval: 60_000,
+    reading: { usage: {} },
+    pending: false,
+  };
+  const providers = [claude, codex];
+  const customHover = process.platform !== 'linux';
+  let claudeDetails: ClaudeDetails = {};
   let displayedTooltip = '';
   let contextMenu: Menu;
   let hint: BrowserWindow | undefined;
+  let hoverHint: BrowserWindow | undefined;
+  let hoverTimer: NodeJS.Timeout | undefined;
   const claudeRefresh = createClaudeRefresh(queryClaude, shutdown.signal);
 
   function render(): void {
     const now = Date.now();
-    const summaries = providers.map(({ name, usage }) => `${name}: ${formatUsage(usage, name, now)}`);
+    const summaries = [
+      ...formatClaudeSummary(claude.reading, claudeDetails, now),
+      `Codex: ${formatUsage(codex.reading.usage, 'Codex', now)}`,
+    ];
     const tooltip = ['Usage limits', ...summaries].join('\n');
     if (tooltip === displayedTooltip) return;
     displayedTooltip = tooltip;
 
-    if (!hint) usageTray.setToolTip(tooltip);
+    if (!customHover && !hint) usageTray.setToolTip(tooltip);
     contextMenu = Menu.buildFromTemplate([
       { label: 'Usage limits', enabled: false },
       ...summaries.map((label) => ({ label, enabled: false })),
@@ -72,44 +75,63 @@ function startTray(): void {
   async function refresh(provider: Provider): Promise<void> {
     if (provider.pending || shutdown.signal.aborted) return;
     provider.pending = true;
-    let usage: Usage = {};
+    let reading: UsageReading = { usage: {} };
     try {
-      usage = await provider.read(shutdown.signal);
+      reading = await provider.read(shutdown.signal);
     } catch {
       // A missing cache or unavailable CLI leaves this provider's windows unavailable.
     } finally {
       provider.pending = false;
     }
     if (shutdown.signal.aborted) return;
-    provider.usage = usage;
-    if (provider === claude) claudeRefresh.scheduleReset(usage.fiveHour?.resetsAt);
+    provider.reading = reading;
+    if (provider === claude) claudeRefresh.scheduleReset(reading.usage.fiveHour?.resetsAt);
     render();
   }
 
   async function queryClaude(): Promise<void> {
     try {
       const cwd = app.isPackaged ? app.getPath('userData') : app.getAppPath();
-      await syncClaudeUsage(cwd, shutdown.signal);
+      claudeDetails = await syncClaudeUsage(cwd, shutdown.signal);
     } catch {
       // Keep the last Claude snapshot if the background query fails.
     }
     await refresh(claude);
   }
 
-  render();
-  usageTray.on('click', (_event, bounds) => {
+  function showHint(bounds: Rectangle, onHover = false): void {
     hint?.destroy();
-    const nextHint = showTrayHint(displayedTooltip, bounds);
+    const nextHint = showTrayHint(displayedTooltip, bounds, onHover);
     hint = nextHint;
-    usageTray.setToolTip('');
+    if (onHover) hoverHint = nextHint;
+    if (!customHover) usageTray.setToolTip('');
     nextHint.once('closed', () => {
+      if (hoverHint === nextHint) hoverHint = undefined;
       if (hint !== nextHint) return;
       hint = undefined;
-      if (!shutdown.signal.aborted) usageTray.setToolTip(displayedTooltip);
+      if (!customHover && !shutdown.signal.aborted) usageTray.setToolTip(displayedTooltip);
     });
+  }
+
+  render();
+  usageTray.on('click', (_event, bounds) => {
+    clearTimeout(hoverTimer);
+    showHint(bounds);
   });
-  if (process.platform !== 'linux') {
+  if (customHover) {
+    // Windows native tooltips cannot fit the full summary. Reuse the click hint on hover.
+    usageTray.on('mouse-enter', () => {
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => {
+        if (!hint) showHint(usageTray.getBounds(), true);
+      }, 500);
+    });
+    usageTray.on('mouse-leave', () => {
+      clearTimeout(hoverTimer);
+      hoverHint?.destroy();
+    });
     usageTray.on('right-click', () => {
+      clearTimeout(hoverTimer);
       hint?.destroy();
       usageTray.popUpContextMenu(contextMenu);
     });
@@ -124,6 +146,7 @@ function startTray(): void {
 
   app.once('before-quit', () => {
     timers.forEach((timer) => clearInterval(timer));
+    clearTimeout(hoverTimer);
     shutdown.abort();
     hint?.destroy();
     tray?.destroy();

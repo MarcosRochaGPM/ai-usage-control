@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { type Usage, usageWindow } from './usage';
+import { type Usage, type UsageReading, usageWindow } from './usage';
 
 export const claudeCacheFile = join(homedir(), '.ai-usage-bar', 'claude-usage.json');
 
@@ -33,12 +33,20 @@ export function parseClaudeStatusLine(input: unknown): Usage {
   };
 }
 
-export async function readClaudeUsage(file = claudeCacheFile): Promise<Usage> {
-  const cached = JSON.parse(await readFile(file, 'utf8')) as Usage | null;
-  return {
-    fiveHour: usageWindow(cached?.fiveHour?.usedPercent, cached?.fiveHour?.resetsAt),
-    weekly: usageWindow(cached?.weekly?.usedPercent, cached?.weekly?.resetsAt),
-  };
+export async function readClaudeUsage(file = claudeCacheFile): Promise<UsageReading> {
+  const snapshot = await open(file, 'r');
+  try {
+    // Read the data and timestamp from the same file even if the relay replaces the path.
+    const cached = JSON.parse(await snapshot.readFile('utf8')) as Usage | null;
+    const fiveHour = usageWindow(cached?.fiveHour?.usedPercent, cached?.fiveHour?.resetsAt);
+    const weekly = usageWindow(cached?.weekly?.usedPercent, cached?.weekly?.resetsAt);
+    return {
+      usage: { fiveHour, weekly },
+      updatedAt: fiveHour || weekly ? (await snapshot.stat()).mtimeMs : undefined,
+    };
+  } finally {
+    await snapshot.close();
+  }
 }
 
 export function writeClaudeUsage(usage: Usage, file = claudeCacheFile): void {

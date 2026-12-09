@@ -11,10 +11,10 @@ Write all project files in English. Use [GitHub Issues](https://github.com/Marco
 | Area | Start here | Behavior |
 | --- | --- | --- |
 | Tray lifecycle | [src/main.ts](src/main.ts) | Starts one instance, polls each provider independently, and supplies the same summary to hover, click, and the tray menu. |
-| Click hint | [src/tray-hint.ts](src/tray-hint.ts) | Shows a temporary unfocused window beside the icon and clamps it to the display work area. |
+| Tray hint | [src/tray-hint.ts](src/tray-hint.ts) | Shows an unfocused window beside the icon on click and on hover where supported. Clamps it to the display work area. |
 | Codex | [src/codex.ts](src/codex.ts) | Starts the local App Server over stdio, initializes JSON-RPC, and reads the Codex bucket. The parser matches window durations across primary and secondary limits. |
-| Claude | [src/claude-refresh.ts](src/claude-refresh.ts), [src/claude-sync.ts](src/claude-sync.ts), [src/claude-statusline.ts](src/claude-statusline.ts) | Schedules a query at the current session's reset and runs `/usage` in a background Claude Code session. The status line takes the documented JSON on stdin and atomically saves only the normalized limits. The tray also picks up snapshots from interactive sessions. |
-| Usage model | [src/usage.ts](src/usage.ts) | Formats used percentages and hides unavailable or expired windows. Claude's current session includes its local reset time when available. |
+| Claude | [src/claude-refresh.ts](src/claude-refresh.ts), [src/claude-sync.ts](src/claude-sync.ts), [src/claude-statusline.ts](src/claude-statusline.ts) | Schedules a query at the current session's reset and runs `/usage` in a background Claude Code session. The status line saves normalized limits from the documented JSON. The tray also reads the Fable limit from `/usage` and the plan label from `auth status`. |
+| Usage model | [src/usage.ts](src/usage.ts) | Formats used percentages and handles unavailable or expired windows. Claude includes local reset dates and times and the age of the latest reading. |
 | Windows settings | [src/settings.ts](src/settings.ts), [src/settings-preload.ts](src/settings-preload.ts), [settings/](settings/) | Validates requests from the settings window and reads or changes the Windows login item through Electron. |
 
 ## Reproduce the baseline
@@ -34,4 +34,4 @@ npm test
 4. For a startup change, try both positions of **Start with Windows** in a test account. Reopen Settings after each change to verify the saved value. A launch at sign-in should go straight to the tray.
 5. On macOS and Linux, report the desktop environment and tray behavior you actually tested. Linux tray activation and placement can depend on the environment.
 
-For a provider check, compare readings from the same account near the same time. The Codex App Server can return only one window. For Claude, start the tray with a signed-in and trusted Claude Code installation and observe a new snapshot at startup and after the two-minute interval without using **Refresh now**. Confirm that the session reset time appears on hover, on click, and in the tray menu. Generated files in `dist/` are built from `src/`.
+For a provider check, compare readings from the same account near the same time. The Codex App Server can return only one window. For Claude, start the tray with a signed-in and trusted Claude Code installation and observe a new snapshot at startup and after the two-minute interval without using **Refresh now**. Compare the plan, reset dates and times, percentages, and reading age on hover, on click, and in the tray menu. When `/usage` lists a Fable limit, check that it has its own percentage and reset time. Generated files in `dist/` are built from `src/`.
