@@ -9,6 +9,7 @@ Claude · Max plan
 Weekly · all models: 41% (resets Jun 11, 5:00 AM)
 Weekly · Fable: 8% (resets Jun 11, 5:00 AM)
 Updated 7m ago
+-----
 Codex
 5-hour limit: 12% (resets Jun 8, 2:10 PM)
 Weekly limit: 36% (resets Jun 12, 7:00 AM)

@@ -45,18 +45,18 @@ function startTray(): void {
 
   function render(): void {
     const now = Date.now();
-    const summaries = [
-      ...formatClaudeSummary(claude.reading, claudeDetails, now),
-      ...formatCodexSummary(codex.reading.usage, now),
-    ];
-    const tooltip = ['Usage limits', ...summaries].join('\n');
+    const claudeRows = formatClaudeSummary(claude.reading, claudeDetails, now);
+    const codexRows = formatCodexSummary(codex.reading.usage, now);
+    const tooltip = ['Usage limits', ...claudeRows, '-----', ...codexRows].join('\n');
     if (tooltip === displayedTooltip) return;
     displayedTooltip = tooltip;
 
     if (!customHover && !hint) usageTray.setToolTip(tooltip);
     contextMenu = Menu.buildFromTemplate([
       { label: 'Usage limits', enabled: false },
-      ...summaries.map((label) => ({ label, enabled: false })),
+      ...claudeRows.map((label) => ({ label, enabled: false })),
+      { type: 'separator' },
+      ...codexRows.map((label) => ({ label, enabled: false })),
       { type: 'separator' },
       { label: 'Refresh now', click: () => {
         providers.forEach((provider) => void refresh(provider));
